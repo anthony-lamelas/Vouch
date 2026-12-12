@@ -36,6 +36,25 @@ def _name_from_claims(claims: dict[str, Any], email: str, settings: Settings) ->
     return name_from_email(email)
 
 
+def _split_csv(value: str) -> set[str]:
+    return {item.strip().lower() for item in value.split(",") if item.strip()}
+
+
+def is_allowed_email(email: str, settings: Settings) -> bool:
+    """A valid Supabase session only proves who someone is; only the demo team and the
+    configured ALLOWED_EMAILS / ALLOWED_EMAIL_DOMAINS may use the API."""
+    from app.services.ownership import demo_team
+
+    email = email.strip().lower()
+    if not email or "@" not in email:
+        return False
+    if email in {e.lower() for e in demo_team(settings)}:
+        return True
+    if email in _split_csv(settings.allowed_emails):
+        return True
+    return email.rsplit("@", 1)[1] in _split_csv(settings.allowed_email_domains)
+
+
 @lru_cache
 def _jwks_client(url: str) -> PyJWKClient:
     return PyJWKClient(url, cache_keys=True, lifespan=3600)
@@ -93,4 +112,9 @@ def get_current_user(
             detail="Missing bearer token",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return verify_token(header.removeprefix("Bearer ").strip(), settings)
+    user = verify_token(header.removeprefix("Bearer ").strip(), settings)
+    if not is_allowed_email(user.email, settings):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="This account is not allowed to use VOUCH"
+        )
+    return user

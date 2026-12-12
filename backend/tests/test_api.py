@@ -6,6 +6,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -743,3 +744,44 @@ def test_demo_routing_prefers_the_requesting_recruiter() -> None:
         )[0]
         == "U_FALLBACK"
     )
+
+
+def test_only_allowlisted_logins_may_use_the_api() -> None:
+    from app.auth import is_allowed_email
+    from app.config import Settings
+
+    settings = Settings(
+        demo_recruiter_email="Recruiter@vouch.local",
+        demo_recruiter_teammates="teammate@vouch.local:Team Mate",
+        allowed_emails="reviewer@example.com",
+        allowed_email_domains="cognition.ai",
+    )
+    assert is_allowed_email("recruiter@vouch.local", settings)
+    assert is_allowed_email("teammate@vouch.local", settings)
+    assert is_allowed_email("Reviewer@Example.com", settings)
+    assert is_allowed_email("sam@cognition.ai", settings)
+    assert not is_allowed_email("attacker@evil.example", settings)
+    assert not is_allowed_email("sam@notcognition.ai", settings)
+    assert not is_allowed_email("", settings)
+
+
+def test_disabled_auth_is_refused_in_production() -> None:
+    from pydantic import ValidationError
+
+    from app.config import Settings
+
+    with pytest.raises(ValidationError):
+        Settings(app_env="production", auth_disabled=True)
+
+
+def test_admin_token_is_required() -> None:
+    from fastapi import HTTPException
+
+    from app.api.deps import require_admin
+    from app.config import Settings
+
+    settings = Settings(admin_token="secret-token")
+    require_admin(settings, "secret-token")
+    for bad in (None, "", "wrong", "sécret"):
+        with pytest.raises(HTTPException):
+            require_admin(settings, bad)
