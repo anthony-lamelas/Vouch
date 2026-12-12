@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_anon_key: str = ""
     supabase_jwt_secret: str = Field(default="", description="HS256 fallback for legacy projects")
+    allowed_emails: str = Field(
+        default="",
+        description="Extra logins allowed to use the API besides the demo team, comma-separated",
+    )
+    allowed_email_domains: str = Field(
+        default="",
+        description="Email domains whose logins may use the API, comma-separated (e.g. "
+        "'cognition.ai'). A valid Supabase session alone is not enough",
+    )
 
     # Slack
     slack_bot_token: str = ""
@@ -55,15 +64,12 @@ class Settings(BaseSettings):
     )
     demo_recruiter_name: str = ""
     demo_recruiter_teammates: str = Field(
-        default="milesjuddporter@gmail.com:Miles Judd Porter",
+        default="",
         description="Other logins on the demo recruiter's team, comma-separated 'email:Name'. "
         "Everyone on the team sees the same 'My roles' and 'My requests'",
     )
     demo_booking_url: str = Field(
-        default=(
-            "https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ0iaO8bb3"
-            "Xg_wpdTgl7nsGryF18LK5z-RBIkAVh8Gk11V7VWdLqd9USl_ESwpxlBL2V4H7MUE5Z?gv=true"
-        ),
+        default="",
         description="Scheduling link sent to the employee to pass on once the candidate says "
         "they're interested. Used for every recruiter in the demo so any reviewer's request ends "
         "at the same booking page; per-recruiter links live on recruiter.booking_url",
@@ -71,6 +77,12 @@ class Settings(BaseSettings):
     demo_employee_email: str = Field(
         default="", description="Email for the seeded 'Bob' employee; defaults to a synthetic one"
     )
+
+    @model_validator(mode="after")
+    def _no_disabled_auth_in_production(self) -> Self:
+        if self.app_env == "production" and self.auth_disabled:
+            raise ValueError("AUTH_DISABLED must not be set when APP_ENV=production")
+        return self
 
     @property
     def slack_enabled(self) -> bool:

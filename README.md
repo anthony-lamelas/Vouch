@@ -64,7 +64,8 @@ All settings are environment variables (see [`.env.example`](.env.example)). The
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | Postgres DSN (`postgresql+psycopg://...`) |
-| `AUTH_DISABLED` | `true` skips login (local only). Otherwise Supabase Auth JWTs are verified via the project's JWKS. |
+| `AUTH_DISABLED` | `true` skips login (local only; refused at startup when `APP_ENV=production`). Otherwise Supabase Auth JWTs are verified via the project's JWKS. |
+| `ALLOWED_EMAILS`, `ALLOWED_EMAIL_DOMAINS` | Comma-separated logins / email domains allowed to use the API besides the demo team (`DEMO_RECRUITER_EMAIL` and `DEMO_RECRUITER_TEAMMATES`). Any other Supabase account gets 403 |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Served to the browser by `GET /api/config` so the same image works everywhere |
 | `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` | Enable real Slack delivery. Blank = messages recorded but not sent. |
 | `SLACK_ROUTE_TO_REQUESTER` | Default `true`: the DM goes to the recruiter who made the request, matched to a Slack member by login email, so each reviewer plays the employee in their own DMs |
@@ -72,7 +73,7 @@ All settings are environment variables (see [`.env.example`](.env.example)). The
 | `ADMIN_TOKEN` | Protects `POST /api/admin/reset-demo` and `POST /api/admin/sync-roles` |
 | `DEMO_RECRUITER_EMAIL`, `DEMO_RECRUITER_NAME` | The demo login: owns the Research & Development roles in the seed and is shown by name (derived from the email unless set) |
 | `DEMO_RECRUITER_TEAMMATES` | Other logins on the demo team, comma-separated `email:Name`. Teammates share the same "My roles" and "My requests", so a reviewer signing in with their own email sees the demo pipeline |
-| `DEMO_BOOKING_URL` | Scheduling link (Google appointment page, Calendly) handed to the employee once the candidate is interested, so the candidate books a recruiter screen. Defaults to the demo recruiter's page and applies to every request in the demo; per-recruiter links live on `recruiter.booking_url` |
+| `DEMO_BOOKING_URL` | Scheduling link (Google appointment page, Calendly) handed to the employee once the candidate is interested, so the candidate books a recruiter screen. Blank by default (no booking link is sent); when set it applies to every request in the demo; per-recruiter links live on `recruiter.booking_url` |
 
 ## Where the loop ends
 

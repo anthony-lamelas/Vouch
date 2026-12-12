@@ -28,5 +28,15 @@ services:
         sync: false
       - key: SLACK_DEMO_USER_ID
         sync: false
+      - key: DEMO_RECRUITER_EMAIL
+        sync: false
+      - key: DEMO_RECRUITER_TEAMMATES
+        sync: false
+      - key: DEMO_BOOKING_URL
+        sync: false
+      - key: ALLOWED_EMAILS
+        sync: false
+      - key: ALLOWED_EMAIL_DOMAINS
+        sync: false
       - key: ADMIN_TOKEN
         generateValue: true

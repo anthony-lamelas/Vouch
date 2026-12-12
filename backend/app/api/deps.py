@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, status
@@ -31,5 +32,7 @@ Referrals = Annotated[ReferralService, Depends(get_referral_service)]
 def require_admin(
     settings: AppSettings, x_admin_token: Annotated[str | None, Header()] = None
 ) -> None:
-    if not settings.admin_token or x_admin_token != settings.admin_token:
+    if not settings.admin_token or not hmac.compare_digest(
+        (x_admin_token or "").encode(), settings.admin_token.encode()
+    ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin token required")
